@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extreme Article Rewriter (Max Changes)</title>
+    <style>
+        /* --- PROFESSIONAL WHITE UI --- */
+        :root {
+            --primary: #16a34a; /* Green */
+            --primary-hover: #15803d;
+            --bg: #f8fafc;
+            --white: #ffffff;
+            --border: #e2e8f0;
+            --text-main: #334155;
+            --highlight: #fef08a; /* Yellow for changes */
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Arial', sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            height: 90vh;
+            border: 1px solid var(--border);
+        }
+
+        /* HEADER */
+        .header {
+            padding: 15px 30px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fff;
+        }
+
+        .logo { font-weight: 800; font-size: 22px; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+        
+        .status-badge {
+            font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 20px;
+            display: none;
+        }
+
+        /* EDITOR WRAPPER */
+        .editor-wrapper {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+            position: relative;
+        }
+
+        .box-left { border-right: 1px solid var(--border); background: #fff; }
+        .box-right { background: #fafafa; }
+
+        .box-header {
+            padding: 15px 25px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fff;
+        }
+
+        /* TEXT AREAS */
+        textarea {
+            width: 100%; height: 100%; border: none; resize: none;
+            font-size: 17px; line-height: 1.8; padding: 25px;
+            font-family: 'Segoe UI', sans-serif; color: #333; outline: none;
+            box-sizing: border-box;
+        }
+
+        /* OUTPUT WITH HIGHLIGHTS */
+        .output-div {
+            width: 100%; height: 100%; font-size: 17px; line-height: 1.8;
+            padding: 25px; font-family: 'Segoe UI', sans-serif; color: #1e293b;
+            overflow-y: auto; box-sizing: border-box;
+            white-space: pre-wrap; /* Preserve spacing */
+        }
+
+        /* The Yellow Highlight Class */
+        .changed-word {
+            background-color: var(--highlight);
+            padding: 2px 0;
+            border-radius: 2px;
+        }
+
+        /* FOOTER */
+        .footer {
+            padding: 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: center;
+            background: #fff;
+        }
+
+        .btn-main {
+            padding: 15px 60px; background: var(--primary); color: white;
+            border: none; border-radius: 30px; font-size: 18px; font-weight: 700;
+            cursor: pointer; transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(22, 163, 74, 0.3);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .btn-main:hover { background: var(--primary-hover); transform: translateY(-3px); }
+        .btn-main:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+        .icon-btn { 
+            background:none; border:none; cursor:pointer; font-size:16px; 
+            color:#64748b; font-weight:600; display:flex; align-items:center; gap:5px; 
+            transition:0.2s; padding: 5px 10px; border-radius: 5px;
+        }
+        .icon-btn:hover { background: #f1f5f9; color: var(--primary); }
+
+        /* Loader */
+        .loader {
+            display: none; width: 22px; height: 22px; border: 3px solid #fff;
+            border-top: 3px solid rgba(255,255,255,0.3); border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        @media (max-width: 768px) {
+            .editor-wrapper { flex-direction: column; }
+            .box-left { height: 45%; border-right: none; border-bottom: 1px solid var(--border); }
+            .box-right { height: 55%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="logo">🚀 Extreme Rewriter (0300-568-2345)</div>
+        <div id="statusBadge" class="status-badge"></div>
+    </div>
+
+    <div class="editor-wrapper">
+        <div class="box box-left">
+            <div class="box-header">
+                <span>Original Text</span>
+                <div style="display:flex; gap:10px;">
+                    <button class="icon-btn" onclick="pasteText()">📋 Paste</button>
+                    <button class="icon-btn" onclick="clearText()">🗑️ Clear</button>
+                </div>
+            </div>
+            <textarea id="inputText" placeholder="Paste content here to rewrite (Max changes will be applied)..."></textarea>
+        </div>
+
+        <div class="box box-right">
+            <div class="box-header">
+                <span>Rewritten Version</span>
+                <button class="icon-btn" onclick="copyText()">📋 Copy</button>
+            </div>
+            <div id="outputText" class="output-div">
+                <p style="color:#94a3b8; text-align:center; margin-top:50px;">Result will appear here...</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <button class="btn-main" onclick="startHybridRewrite()" id="goBtn">
+            <span class="loader" id="loader"></span>
+            <span id="btnText">Maximum Rewrite</span>
+        </button>
+    </div>
+</div>
+
+<script>
+    // --- MEGA OFFLINE DICTIONARY (For when AI is busy) ---
+    // Expanded list to ensure maximum changes in offline mode
+    const synonyms = {
+        "important": "paramount", "role": "function", "shaping": "molding", "future": "destiny",
+        "person": "individual", "helps": "facilitates", "develop": "cultivate", "knowledge": "wisdom",
+        "skills": "proficiencies", "confidence": "self-assurance", "succeed": "triumph", "life": "existence",
+        "learn": "acquire", "think": "contemplate", "critically": "analytically", "make": "formulate",
+        "better": "superior", "decisions": "choices", "society": "civilization", "aware": "conscious",
+        "rights": "privileges", "responsibilities": "obligations", "improves": "enhances", "growth": "evolution",
+        "also": "moreover", "contributes": "adds", "progress": "advancement", "nation": "sovereignty",
+        "creating": "generating", "skilled": "adept", "citizens": "inhabitants", "use": "utilize",
+        "show": "demonstrate", "start": "commence", "end": "terminate", "good": "exceptional", "bad": "detrimental",
+        "happy": "elated", "sad": "melancholic", "big": "colossal", "small": "diminutive", "fast": "rapid",
+        "slow": "sluggish", "new": "novel", "old": "ancient", "buy": "purchase", "sell": "vend",
+        "get": "obtain", "give": "provide", "need": "require", "want": "desire", "change": "alter",
+        "stop": "cease", "go": "depart", "come": "arrive", "look": "observe", "say": "articulate",
+        "tell": "inform", "ask": "inquire", "answer": "respond", "love": "adore", "hate": "detest",
+        "beautiful": "exquisite", "ugly": "hideous", "smart": "intelligent", "dumb": "obtuse",
+        "problem": "dilemma", "solution": "remedy", "idea": "concept", "plan": "strategy",
+        "work": "labor", "play": "recreation", "friend": "companion", "enemy": "adversary",
+        "money": "capital", "job": "occupation", "business": "enterprise", "company": "corporation",
+        "world": "globe", "people": "populace", "place": "location", "time": "duration",
+        "way": "method", "day": "diurnal", "night": "nocturnal", "week": "seven-day period"
+    };
+
+    const textarea = document.getElementById('inputText');
+    const outputDiv = document.getElementById('outputText');
+    const statusBadge = document.getElementById('statusBadge');
+
+    async function startHybridRewrite() {
+        const text = textarea.value.trim();
+        const btn = document.getElementById('goBtn');
+        const loader = document.getElementById('loader');
+        const btnText = document.getElementById('btnText');
+
+        if (!text) { alert("Please enter text first."); return; }
+
+        // UI Loading
+        btn.disabled = true;
+        btnText.innerText = "Maximizing Changes...";
+        loader.style.display = 'inline-block';
+        outputDiv.style.opacity = '0.5';
+        statusBadge.style.display = 'none';
+
+        try {
+            // STEP 1: Try Online AI (Aggressive Prompt)
+            const aiResult = await fetchOnlineAI(text);
+            
+            // HIGHLIGHT LOGIC
+            const highlightedHTML = highlightChanges(text, aiResult);
+            outputDiv.innerHTML = highlightedHTML;
+            
+            showStatus("✅ AI Extreme Mode", "#dcfce7", "#166534");
+
+        } catch (error) {
+            // STEP 2: Fallback to Offline Mode
+            console.log("Switching to Offline Mode...");
+            const offlineResult = offlineRewrite(text);
+            
+            const highlightedHTML = highlightChanges(text, offlineResult);
+            outputDiv.innerHTML = highlightedHTML;
+            
+            showStatus("⚡ Instant Mode (Offline)", "#fef3c7", "#d97706");
+        } finally {
+            btn.disabled = false;
+            btnText.innerText = "Maximum Rewrite";
+            loader.style.display = 'none';
+            outputDiv.style.opacity = '1';
+        }
+    }
+
+    // --- HIGHLIGHT FUNCTION (Yellow Background) ---
+    function highlightChanges(original, rewritten) {
+        const clean = str => str.toLowerCase().replace(/[^\w\s]/g, '');
+        const originalWords = new Set(clean(original).split(/\s+/));
+        
+        const newWords = rewritten.split(/(\s+|[.,;!?])/); 
+
+        let html = "";
+
+        newWords.forEach(word => {
+            if (!word.trim() || word.match(/^[.,;!?]+$/)) {
+                html += word; 
+            } else {
+                const cleanWord = clean(word);
+                // If word is NOT in original, highlight it Yellow
+                if (cleanWord.length > 2 && !originalWords.has(cleanWord)) {
+                    html += `<span class="changed-word">${word}</span>`;
+                } else {
+                    html += word;
+                }
+            }
+        });
+
+        return html;
+    }
+
+    // Engine A: Pollinations AI (Aggressive Prompt)
+    async function fetchOnlineAI(text) {
+        // Strong instruction to change structure and vocabulary
+        const prompt = `Rewrite this text to be completely unique and highly professional. 
+        INSTRUCTION: Change sentence structures, use advanced synonyms, and ensure maximum difference from the original text while keeping the meaning accurate.
+        Output: Plain text only.
+        Input: "${text}"`;
+
+        const seed = Math.floor(Math.random() * 999999);
+        const url = `https://text.pollinations.ai/${encodeURIComponent(prompt)}?model=openai&seed=${seed}`;
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000); 
+
+        const response = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (!response.ok) throw new Error("Busy");
+        const result = await response.text();
+        
+        if (result.length < 10 || result.includes("Error")) throw new Error("Invalid");
+        return result;
+    }
+
+    // Engine B: Offline Rewrite
+    function offlineRewrite(text) {
+        let words = text.split(/\b/); 
+        let rewrittenArray = words.map(word => {
+            let lower = word.toLowerCase();
+            // Check dictionary
+            if (synonyms[lower]) {
+                // Match Capitalization
+                if (word[0] === word[0].toUpperCase()) {
+                    return synonyms[lower].charAt(0).toUpperCase() + synonyms[lower].slice(1);
+                }
+                return synonyms[lower];
+            }
+            return word;
+        });
+        return rewrittenArray.join("");
+    }
+
+    function showStatus(text, bg, color) {
+        statusBadge.innerText = text;
+        statusBadge.style.backgroundColor = bg;
+        statusBadge.style.color = color;
+        statusBadge.style.display = "block";
+    }
+
+    function clearText() {
+        textarea.value = "";
+        outputDiv.innerHTML = '<p style="color:#94a3b8; text-align:center; margin-top:50px;">Result will appear here...</p>';
+        statusBadge.style.display = 'none';
+    }
+
+    async function pasteText() {
+        try {
+            const text = await navigator.clipboard.readText();
+            textarea.value = text;
+        } catch(e) { alert("Please use Ctrl+V"); }
+    }
+
+    function copyText() {
+        const text = outputDiv.innerText;
+        navigator.clipboard.writeText(text);
+        alert("Copied!");
+    }
+</script>
+
+</body>
+</html>
